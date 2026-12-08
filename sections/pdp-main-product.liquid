@@ -95,7 +95,7 @@
                   {% elsif product.metafields.custom.variant_options.value.count > 1 %}
                     <div class=" flex items-center gap-4">
                       {% for variant in product.metafields.custom.variant_options.value %}
-                        <a href="{{ variant.url }}?variant={{ variant.id }}">
+                        <a href="{{ variant.url }}">
                         <button
                           draggable="false"
                           type="button"
