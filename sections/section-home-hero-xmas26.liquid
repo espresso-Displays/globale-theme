@@ -1,0 +1,51 @@
+{% comment %}
+  Christmas 2026 homepage hero (GO / Global-e store). Added 8 Dec 2026 by Apollo on Will's go.
+  Real photo background (text free) plus live text. No Charge offer on this store (40% off accessories only).
+  To remove: delete the "section-home-hero-xmas26" entry from templates/index.json (sections and order).
+{% endcomment %}
+<style>
+  .xmas26-hero{--u:calc(100vw / 390);position:relative;overflow:hidden;width:100%;height:1170px;background-color:#130820;background-image:url('https://cdn.shopify.com/s/files/1/0610/6008/7962/files/espresso-xmas26-go-bg-desktop.webp?v=1796774537');background-size:cover;background-position:70% center;background-repeat:no-repeat;font-family:"Work Sans",Arial,sans-serif;text-align:left}
+  .xmas26-hero__inner{position:relative;max-width:1440px;height:100%;margin:0 auto}
+  .xmas26-hero__copy{position:absolute;left:80px;top:0;bottom:0;width:560px;display:flex;flex-direction:column;justify-content:center;gap:18px}
+  .xmas26-hero p,.xmas26-hero h1{margin:0;padding:0}
+  .xmas26-hero .xmas26-eyebrow{font-size:16px;line-height:20px;letter-spacing:.14em;font-weight:700;text-transform:uppercase;color:#ffc46b}
+  .xmas26-hero .xmas26-h1{font-size:72px;line-height:80px;font-weight:800;letter-spacing:-.01em;color:#fff;text-transform:none}
+  .xmas26-hero .xmas26-offer{font-size:32px;line-height:40px;font-weight:700;color:#e5d6f5;margin-top:6px}
+  .xmas26-hero .xmas26-small{font-size:18px;line-height:24px;font-weight:600;color:#cfc3e0;margin-top:4px}
+  .xmas26-hero .xmas26-btn{display:flex;align-items:center;justify-content:center;width:290px;height:58px;margin-top:14px;background:#60269e;color:#fff;border-radius:5px;font-size:20px;font-weight:600;text-decoration:none}
+  .xmas26-hero .xmas26-btn:hover{background:#4b1e7b;color:#fff}
+  @media (max-width:767px){
+    .xmas26-hero{height:calc(var(--u) * 986);background-image:url('https://cdn.shopify.com/s/files/1/0610/6008/7962/files/espresso-xmas26-go-bg-mobile.webp?v=1796774537');background-size:100% 100%;background-position:center top}
+    .xmas26-hero__copy{left:calc(var(--u) * 24);right:calc(var(--u) * 24);top:calc(var(--u) * 104);bottom:auto;width:auto;justify-content:flex-start;gap:calc(var(--u) * 12)}
+    .xmas26-hero .xmas26-eyebrow{font-size:calc(var(--u) * 14);line-height:calc(var(--u) * 18)}
+    .xmas26-hero .xmas26-h1{font-size:calc(var(--u) * 44);line-height:calc(var(--u) * 50)}
+    .xmas26-hero .xmas26-offer{font-size:calc(var(--u) * 22);line-height:calc(var(--u) * 29);margin-top:calc(var(--u) * 4)}
+    .xmas26-hero .xmas26-small{font-size:calc(var(--u) * 15);line-height:calc(var(--u) * 20);margin-top:0}
+    .xmas26-hero .xmas26-btn{width:100%;height:calc(var(--u) * 52);font-size:calc(var(--u) * 19);margin-top:calc(var(--u) * 10)}
+  }
+</style>
+<div class="xmas26-hero" id="section-home-hero-xmas26">
+  <div class="xmas26-hero__inner">
+    <div class="xmas26-hero__copy">
+      <p class="xmas26-eyebrow">{{ section.settings.eyebrow }}</p>
+      <h2 class="xmas26-h1">{{ section.settings.headline | newline_to_br }}</h2>
+      <p class="xmas26-offer">{{ section.settings.offer }}</p>
+      <p class="xmas26-small">{{ section.settings.small }}</p>
+      <a class="xmas26-btn" href="{{ section.settings.button_link }}">{{ section.settings.button_label }}</a>
+    </div>
+  </div>
+</div>
+{% schema %}
+{
+  "name": "Christmas hero 2026",
+  "settings": [
+    {"type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Christmas offers"},
+    {"type": "textarea", "id": "headline", "label": "Headline", "default": "Upgrade your\nsetup for 2027"},
+    {"type": "text", "id": "offer", "label": "Offer line", "default": "Buy a display, get 40% off accessories"},
+    {"type": "text", "id": "small", "label": "Small print", "default": "Ends 20 December. While stocks last."},
+    {"type": "text", "id": "button_label", "label": "Button label", "default": "Shop displays"},
+    {"type": "text", "id": "button_link", "label": "Button link", "default": "/collections/displays-and-bundles"}
+  ],
+  "presets": [{"name": "Christmas hero 2026"}]
+}
+{% endschema %}

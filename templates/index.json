@@ -9,94 +9,61 @@
  */
 {
   "sections": {
-
+    "section-home-hero-xmas26": {
+      "type": "section-home-hero-xmas26",
+      "settings": {}
+    },
     "section-home-hero-pro-may25": {
       "type": "section-home-hero-pro-may25",
-      "settings": {
-        "image_overlay_opacity": 40,
-        "image_height": "large",
-        "desktop_content_position": "bottom-center",
-        "show_text_box": false,
-        "desktop_content_alignment": "center",
-        "color_scheme": "scheme-3",
-        "mobile_content_alignment": "center",
-        "stack_images_on_mobile": false,
-        "show_text_below": false
-      }
+      "settings": {}
     },
-
     "section-home-hero-touch-may25": {
       "type": "section-home-hero-touch-may25",
-      "settings": {
-        "color_scheme": "",
-        "image_behavior": "none",
-        "mobile_content_alignment": "center",
-        "stack_images_on_mobile": true,
-        "show_text_below": true
-      }
+      "settings": {}
     },
-
     "section-home-hero-display-may25": {
       "type": "section-home-hero-display-may25",
-      "settings": {
-        "color_scheme": "",
-        "image_behavior": "none",
-        "mobile_content_alignment": "center",
-        "stack_images_on_mobile": true,
-        "show_text_below": true
-      }
+      "settings": {}
     },
-
-     "section-home-espresso-difference": {
+    "section-home-espresso-difference": {
       "type": "section-home-espresso-difference",
       "settings": {}
     },
-
     "section-home-video": {
       "type": "section-home-video",
       "settings": {}
     },
-
     "section-home-nav": {
       "type": "section-home-nav",
       "settings": {}
     },
-
-     "trustpilot": {
+    "trustpilot": {
       "type": "trustpilot-all",
       "settings": {}
     },
-
     "section-home-use-cases": {
       "type": "section-home-use-cases",
       "settings": {}
     },
-
     "section-home-espresso-usps": {
       "type": "section-home-espresso-usps",
       "settings": {}
     },
-
     "section-common-awarded-for-design": {
       "type": "section-common-awarded-for-design",
       "settings": {}
     },
-
     "section-home-reviews-carousel": {
       "type": "section-home-reviews-carousel",
       "settings": {}
     },
-    "section-home-software":
-    {
+    "section-home-software": {
       "type": "section-home-software",
       "settings": {}
     },
-
-
     "section-home-video-carousel": {
       "type": "section-home-video-carousel",
       "blocks": {
-
         "video-1": {
           "type": "slide",
           "settings": {
@@ -189,9 +156,10 @@
         "video-11"
       ],
       "settings": {}
-    },
+    }
   },
   "order": [
+    "section-home-hero-xmas26",
     "section-home-hero-pro-may25",
     "section-home-hero-touch-may25",
     "section-home-hero-display-may25",
@@ -204,8 +172,6 @@
     "section-common-awarded-for-design",
     "section-home-reviews-carousel",
     "section-home-software",
-    "section-home-video-carousel",
-
-    // "discover-espresso",
+    "section-home-video-carousel"
   ]
 }
