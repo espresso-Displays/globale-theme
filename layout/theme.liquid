@@ -313,6 +313,9 @@
     {%- if settings.predictive_search_enabled -%}
       <script src="{{ 'predictive-search.js' | asset_url }}" defer="defer"></script>
     {%- endif -%}
+    {% comment %} Abandoned cart events for emails.espres.so. Emission is host-gated to go.espres.so. {% endcomment %}
+    {% render 'abandoned-cart-context' %}
+    <script src="{{ 'abandoned-cart.js' | asset_url }}" defer="defer"></script>
     <script src="https://espresso-cx-agent-prod.will-836.workers.dev/widget.js" defer></script>
   </body>
 </html>

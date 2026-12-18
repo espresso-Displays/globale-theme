@@ -1,0 +1,16 @@
+{% doc %}
+  Logged-in shopper context for the abandoned-cart event emitter.
+
+  The email is included only when the customer is logged in, has an email, and
+  accepts marketing. Guests are identified in JavaScript from the subscriber_token
+  cookie. The script posts only on go.espres.so.
+
+  @example
+  {% render 'abandoned-cart-context' %}
+{% enddoc %}
+<script type="application/json" id="abandoned-cart-context">
+  {
+    "email": {% if customer and customer.accepts_marketing and customer.email != blank %}{{ customer.email | json }}{% else %}null{% endif %},
+    "accepts_marketing": {% if customer and customer.accepts_marketing %}true{% else %}false{% endif %}
+  }
+</script>
