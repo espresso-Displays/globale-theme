@@ -346,6 +346,16 @@ function fakeWindow(options) {
       const pending = deferred();
       return pending.promise;
     },
+    addEventListener: function (type, fn) {
+      if (!this._listeners[type]) this._listeners[type] = [];
+      this._listeners[type].push(fn);
+    },
+    dispatchEvent: function (event) {
+      const list = this._listeners[event && event.type] || [];
+      for (let i = 0; i < list.length; i++) list[i](event);
+      return true;
+    },
+    _listeners: {},
   };
   win._calls = calls;
   win._cookies = cookies;
@@ -515,6 +525,170 @@ test('skips the network when the host, consent, or identity does not qualify', a
   assert.strictEqual(guestBody.subscriber_token, 'guest-token');
   assert.strictEqual(guestBody.email, undefined);
   assert.strictEqual(guestBody.store, 'GO');
+});
+
+test('recognizes jQuery cart mutations and subscriber store gating', function () {
+  const location = { origin: 'https://go.espres.so' };
+  assert.strictEqual(cart.isCartMutation('/cart/add.js', 'POST', location), true);
+  assert.strictEqual(cart.isCartMutation('/cart/change.js', 'post', location), true);
+  assert.strictEqual(cart.isCartMutation('https://go.espres.so/en/cart/update.js', 'POST', location), true);
+  assert.strictEqual(cart.isCartMutation('/cart/add.js', 'GET', location), false);
+  assert.strictEqual(cart.isCartMutation('/cart.js', 'GET', location), false);
+  assert.strictEqual(cart.isCartMutation('/cart/clear.js', 'POST', location), false);
+  assert.strictEqual(cart.subscriberEventAllowed({ detail: { store: 'go' } }), true);
+  assert.strictEqual(cart.subscriberEventAllowed({ detail: { store: 'GO' } }), true);
+  assert.strictEqual(cart.subscriberEventAllowed({ detail: {} }), true);
+  assert.strictEqual(cart.subscriberEventAllowed({}), true);
+  assert.strictEqual(cart.subscriberEventAllowed({ detail: { store: 'us' } }), false);
+});
+
+async function resolveCartAndCollect(calls, cartData) {
+  await flush();
+  const cartCall = calls.find(function (entry) {
+    return entry.input === '/cart.js';
+  });
+  if (!cartCall) return { cartCall: null, post: null };
+  cartCall.pending.resolve({
+    ok: true,
+    json: function () {
+      return Promise.resolve(cartData);
+    },
+  });
+  await flush();
+  const post = calls.find(function (entry) {
+    return entry.input === cart.ENDPOINT;
+  });
+  return { cartCall: cartCall, post: post || null };
+}
+
+function attachJquery(win) {
+  const handlers = [];
+  function jq() {
+    return {
+      ajaxComplete: function (fn) {
+        handlers.push(fn);
+      },
+    };
+  }
+  jq.complete = function (xhr, settings) {
+    handlers.forEach(function (fn) {
+      fn({}, xhr, settings);
+    });
+  };
+  win.jQuery = jq;
+  win.$ = jq;
+  return jq;
+}
+
+test('espresso:subscriber posts the cart once with subscriber_token and never logs it', async function () {
+  const logs = [];
+  const original = console.log;
+  console.log = function () {
+    logs.push(Array.from(arguments).join(' '));
+  };
+  const win = fakeWindow({
+    context: { email: null, accepts_marketing: false },
+    cookie: 'subscriber_token=form-token',
+  });
+  const calls = instrument(win);
+  try {
+    cart.boot(win);
+    win.dispatchEvent({ type: 'espresso:subscriber', detail: { store: 'go' } });
+    const first = await resolveCartAndCollect(calls, sampleCart());
+    assert.ok(first.cartCall, 'expected GET /cart.js after subscriber identify');
+    assert.ok(first.post, 'expected cart event POST');
+    const body = JSON.parse(first.post.init.body);
+    assert.strictEqual(body.subscriber_token, 'form-token');
+    assert.strictEqual(body.email, undefined);
+    assert.strictEqual(body.store, 'GO');
+    assert.strictEqual(logs.join('\n').indexOf('form-token'), -1);
+
+    win.dispatchEvent({ type: 'espresso:subscriber', detail: { store: 'go' } });
+    await flush();
+    assert.strictEqual(
+      calls.filter(function (entry) {
+        return entry.input === '/cart.js' || entry.input === cart.ENDPOINT;
+      }).length,
+      2,
+    );
+  } finally {
+    console.log = original;
+  }
+});
+
+test('espresso:subscriber skips other stores, empty carts, and keeps email over token', async function () {
+  const other = fakeWindow({
+    context: { email: null, accepts_marketing: false },
+    cookie: 'subscriber_token=form-token',
+  });
+  const otherCalls = instrument(other);
+  cart.boot(other);
+  other.dispatchEvent({ type: 'espresso:subscriber', detail: { store: 'us' } });
+  await flush();
+  assert.strictEqual(
+    otherCalls.some(function (entry) {
+      return entry.input === '/cart.js' || entry.input === cart.ENDPOINT;
+    }),
+    false,
+  );
+
+  other.dispatchEvent({ type: 'espresso:subscriber', detail: {} });
+  const missingStore = await resolveCartAndCollect(otherCalls, sampleCart({ items: [], total_price: 0 }));
+  assert.ok(missingStore.cartCall, 'missing store should still identify');
+  assert.strictEqual(missingStore.post, null);
+
+  const loggedIn = fakeWindow({
+    context: { email: 'shopper@example.com', accepts_marketing: true },
+    cookie: 'subscriber_token=form-token',
+  });
+  const loggedInCalls = instrument(loggedIn);
+  cart.boot(loggedIn);
+  loggedIn.dispatchEvent({ type: 'espresso:subscriber', detail: { store: 'go' } });
+  const identified = await resolveCartAndCollect(loggedInCalls, sampleCart());
+  assert.ok(identified.post);
+  const body = JSON.parse(identified.post.init.body);
+  assert.strictEqual(body.email, 'shopper@example.com');
+  assert.strictEqual(body.subscriber_token, undefined);
+});
+
+test('jQuery cart add, change, and update post the cart snapshot', async function () {
+  async function mutate(url) {
+    const win = fakeWindow({
+      context: { email: null, accepts_marketing: false },
+      cookie: 'subscriber_token=upsell-token',
+    });
+    const jq = attachJquery(win);
+    const calls = instrument(win);
+    cart.boot(win);
+    jq.complete({ status: 200 }, { type: 'POST', url: url });
+    return resolveCartAndCollect(calls, sampleCart());
+  }
+
+  const added = await mutate('/cart/add.js');
+  assert.ok(added.post, 'expected POST after jQuery /cart/add.js');
+  assert.strictEqual(JSON.parse(added.post.init.body).subscriber_token, 'upsell-token');
+
+  const changed = await mutate('/cart/change.js');
+  assert.ok(changed.post, 'expected POST after jQuery /cart/change.js');
+
+  const updated = await mutate('/cart/update.js');
+  assert.ok(updated.post, 'expected POST after jQuery /cart/update.js');
+
+  const failed = fakeWindow({
+    context: { email: null, accepts_marketing: false },
+    cookie: 'subscriber_token=upsell-token',
+  });
+  const failedJq = attachJquery(failed);
+  const failedCalls = instrument(failed);
+  cart.boot(failed);
+  failedJq.complete({ status: 422 }, { type: 'POST', url: '/cart/add.js' });
+  await flush();
+  assert.strictEqual(
+    failedCalls.some(function (entry) {
+      return entry.input === cart.ENDPOINT || entry.input === '/cart.js';
+    }),
+    false,
+  );
 });
 
 test('source never logs subscriber_token', function () {
