@@ -1,0 +1,29 @@
+{% doc %}
+  Back-in-stock mount point for espresso Email. Rendered only while the
+  selected variant is sold out. go.js injects a notify button into every
+  [data-espresso-bis] element and does not check stock itself.
+
+  @param {product} product - Product whose page is being rendered.
+
+  @example
+  {% render 'espresso-bis', product: product %}
+{% enddoc %}
+{%- assign bis_variant = product.selected_or_first_available_variant -%}
+<script type="application/json" id="espresso-bis-variants">
+  {
+    "productId": {{ product.id | json }},
+    "variants": {
+      {%- for variant in product.variants -%}
+        {{ variant.id | append: '' | json }}: {{ variant.available | json }}{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    }
+  }
+</script>
+{%- if bis_variant and bis_variant.available == false -%}
+  <div
+    data-espresso-bis
+    data-product-id="{{ product.id }}"
+    data-variant-id="{{ bis_variant.id }}"
+  ></div>
+{%- endif -%}
+<script src="{{ 'espresso-bis.js' | asset_url }}" defer="defer"></script>
