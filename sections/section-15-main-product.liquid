@@ -69,18 +69,18 @@
                           data-variant-id="{{ variant.id }}"
                           data-variant-price="{{ variant.price | money }}"
                           data-variant-available="{{ variant.available }}"
-                          {% unless variant.available %}
-                            style="background-color: #ddd; border-color: #ccc; color: #ccc"
-                          {% endunless %}
                         >
                           {{ variant.title }}
+                          {% unless variant.available %}
+                            <span class="collection-variant-sold-out-label">{{ 'products.product.sold_out' | t }}</span>
+                          {% endunless %}
                         </button>
                       {% endfor %}
                     </div>
                   {% elsif product.metafields.custom.variant_options.value.count > 1 %}
                     <div class=" flex items-center gap-4">
                       {% for variant in product.metafields.custom.variant_options.value %}
-                        <a href="{{ variant.url }}?variant={{ variant.id }}">
+                        <a href="{{ variant.product.url | default: variant.url | split: '?' | first | append: '?variant=' | append: variant.id }}">
                         <button
                           draggable="false"
                           type="button"
@@ -90,6 +90,9 @@
                           data-variant-available="{{ variant.available }}"
                         >
                           {{ variant.title }}
+                          {% unless variant.available %}
+                            <span class="collection-variant-sold-out-label">{{ 'products.product.sold_out' | t }}</span>
+                          {% endunless %}
                         </button>
                         </a>
                       {% endfor %}
