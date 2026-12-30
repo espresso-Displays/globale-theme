@@ -69,11 +69,11 @@
                           data-variant-id="{{ variant.id }}"
                           data-variant-price="{{ variant.price | money }}"
                           data-variant-available="{{ variant.available }}"
-                          {% unless variant.available %}
-                            style="background-color: #ddd; border-color: #ccc; color: #ccc"
-                          {% endunless %}
                         >
                           {{ variant.title }}
+                          {% unless variant.available %}
+                            <span class="collection-variant-sold-out-label">{{ 'products.product.sold_out' | t }}</span>
+                          {% endunless %}
                         </button>
                       {% endfor %}
                     </div>
