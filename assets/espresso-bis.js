@@ -3,11 +3,21 @@
   window.__espressoBisBound = true;
 
   var config = { productId: '', variants: {} };
+  var configParsed = false;
   var configEl = document.getElementById('espresso-bis-variants');
-  if (configEl) {
+  if (!configEl) {
+    if (window.console) console.warn('espresso-bis: variant config element is missing');
+  } else {
     try {
-      config = JSON.parse(configEl.textContent) || config;
-    } catch (e) {}
+      var parsed = JSON.parse(configEl.textContent);
+      if (!parsed || typeof parsed !== 'object') {
+        throw new Error('variant config is not an object');
+      }
+      config = parsed;
+      configParsed = true;
+    } catch (e) {
+      if (window.console) console.warn('espresso-bis: variant config failed to parse', e);
+    }
   }
   config.variants = config.variants || {};
 
@@ -82,6 +92,7 @@
   }
 
   function syncVariant(variantId, availableFlag) {
+    if (!configParsed) return;
     currentVariantId = variantId || null;
     if (!variantId) {
       removeHolders();
