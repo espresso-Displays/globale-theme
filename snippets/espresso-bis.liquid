@@ -1,0 +1,17 @@
+{% doc %}
+  Empty mount point for the espresso Email back-in-stock button.
+  go.js looks for [data-espresso-bis] and reads data-product-id and
+  data-variant-id when the shopper opens the form. It does not observe
+  attribute changes, so espresso-bis.js keeps data-variant-id in sync.
+
+  @param {product} product - Product whose page is being rendered.
+
+  @example
+  {% render 'espresso-bis', product: product %}
+{% enddoc %}
+<div
+  data-espresso-bis
+  data-product-id="{{ product.id }}"
+  data-variant-id="{{ product.selected_or_first_available_variant.id }}"
+></div>
+<script src="{{ 'espresso-bis.js' | asset_url }}" defer="defer"></script>
