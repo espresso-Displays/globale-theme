@@ -1,17 +1,29 @@
 {% doc %}
-  Empty mount point for the espresso Email back-in-stock button.
-  go.js looks for [data-espresso-bis] and reads data-product-id and
-  data-variant-id when the shopper opens the form. It does not observe
-  attribute changes, so espresso-bis.js keeps data-variant-id in sync.
+  Back-in-stock mount point for espresso Email. Rendered only while the
+  selected variant is sold out. go.js injects a notify button into every
+  [data-espresso-bis] element and does not check stock itself.
 
   @param {product} product - Product whose page is being rendered.
 
   @example
   {% render 'espresso-bis', product: product %}
 {% enddoc %}
-<div
-  data-espresso-bis
-  data-product-id="{{ product.id }}"
-  data-variant-id="{{ product.selected_or_first_available_variant.id }}"
-></div>
+{%- assign bis_variant = product.selected_or_first_available_variant -%}
+<script type="application/json" id="espresso-bis-variants">
+  {
+    "productId": {{ product.id | json }},
+    "variants": {
+      {%- for variant in product.variants -%}
+        {{ variant.id | json }}: {{ variant.available | json }}{% unless forloop.last %},{% endunless %}
+      {%- endfor -%}
+    }
+  }
+</script>
+{%- if bis_variant and bis_variant.available == false -%}
+  <div
+    data-espresso-bis
+    data-product-id="{{ product.id }}"
+    data-variant-id="{{ bis_variant.id }}"
+  ></div>
+{%- endif -%}
 <script src="{{ 'espresso-bis.js' | asset_url }}" defer="defer"></script>
