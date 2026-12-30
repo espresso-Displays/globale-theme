@@ -1299,6 +1299,61 @@ for (let i = 0; i < collectionVariantButtons.length; i++) {
       const priceDiv = cardDiv.querySelector('.variant-price');
       priceDiv.textContent = priceVariant;
     }
+
+    const availableAttr = this.getAttribute('data-variant-available');
+    if (availableAttr === 'true' || availableAttr === 'false') {
+      const available = availableAttr === 'true';
+      const submitBtn = form.querySelector("input[type='submit']");
+      if (submitBtn) {
+        let noStock = form.querySelector('.cart-add-no-stock');
+        if (available) {
+          submitBtn.disabled = false;
+          submitBtn.removeAttribute('disabled');
+          submitBtn.style.pointerEvents = '';
+          submitBtn.style.backgroundColor = '';
+          submitBtn.style.color = '';
+          submitBtn.style.borderColor = '';
+          submitBtn.classList.add(
+            'bg-lm-primary',
+            'text-lm-on-primary',
+            'hover:bg-lm-primary-hover',
+            'active:bg-lm-primary-click'
+          );
+          if (noStock) noStock.remove();
+        } else {
+          submitBtn.disabled = true;
+          submitBtn.setAttribute('disabled', 'disabled');
+          submitBtn.style.pointerEvents = 'none';
+          submitBtn.style.backgroundColor = '#ddd';
+          submitBtn.style.color = '#ccc';
+          submitBtn.style.borderColor = '#ccc';
+          submitBtn.classList.remove('bg-lm-primary', 'hover:bg-lm-primary-hover', 'active:bg-lm-primary-click');
+          if (!noStock) {
+            noStock = document.createElement('p');
+            noStock.className = 'cart-add-no-stock';
+            noStock.textContent = 'Currently out of stock';
+            submitBtn.insertAdjacentElement('afterend', noStock);
+          }
+        }
+      }
+
+      if (window.location.pathname.indexOf('/products/') !== -1) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('variant', variantId);
+        window.history.replaceState({}, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+
+      if (typeof publish === 'function' && typeof PUB_SUB_EVENTS !== 'undefined') {
+        publish(PUB_SUB_EVENTS.variantChange, {
+          data: {
+            variant: {
+              id: Number(variantId),
+              available: available,
+            },
+          },
+        });
+      }
+    }
   });
 }
 
