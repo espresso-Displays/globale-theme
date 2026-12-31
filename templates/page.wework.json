@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "partner": {
+      "type": "section-partner-offer",
+      "settings": {
+        "partner": "wework"
+      }
+    }
+  },
+  "order": ["partner"]
+}
