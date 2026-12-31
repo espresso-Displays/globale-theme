@@ -23,6 +23,17 @@
     ]
   },
   {
+    "name": "espresso Email",
+    "settings": [
+      {
+        "type": "text",
+        "id": "espresso_collect_public_key",
+        "label": "GO public collect key",
+        "info": "Public collect key for partner offer forms. Leave empty until Will or Hermes fills it in. Do not paste a private API key."
+      }
+    ]
+  },
+  {
     "name": "t:settings_schema.logo.name",
     "settings": [
       {

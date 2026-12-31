@@ -1,0 +1,159 @@
+{%- liquid
+  assign partner = section.settings.partner
+  if partner == blank
+    assign partner = page.handle
+  endif
+
+  assign form_name = ''
+  assign offer_code = ''
+  assign heading = section.settings.heading
+  assign subheading = section.settings.subheading
+
+  case partner
+    when 'wework'
+      assign form_name = 'partner-wework'
+      assign offer_code = 'WEWORK@20'
+      if heading == blank
+        assign heading = 'The ultimate portable monitor for hybrid work'
+      endif
+      if subheading == blank
+        assign subheading = 'The most interactive and versatile touchscreen display you will ever use.'
+      endif
+    when 'industrious'
+      assign form_name = 'partner-industrious'
+      assign offer_code = 'INDUSTRIOUS@20'
+      if heading == blank
+        assign heading = 'The ultimate portable monitor'
+      endif
+      if subheading == blank
+        assign subheading = 'Access your exclusive Industrious Offer.'
+      endif
+    when 'amex'
+      assign form_name = 'partner-amex'
+      assign offer_code = 'AMEX20'
+      if heading == blank
+        assign heading = 'The ultimate portable monitor for hybrid work'
+      endif
+      if subheading == blank
+        assign subheading = 'The most interactive and versatile touchscreen display you will ever use.'
+      endif
+  endcase
+-%}
+
+{%- if form_name != blank -%}
+  <script>
+    window.espressoSuppressPopups = true;
+  </script>
+  <section
+    class="w-full bg-neutral-00 text-neutral-101"
+    data-partner-offer
+    data-partner-form-name="{{ form_name | escape }}"
+    data-collect-key="{{ settings.espresso_collect_public_key | escape }}"
+  >
+    <div class="mx-auto flex w-full max-w-content-max-width flex-col gap-[24px] px-[32px] py-[48px] lg:px-[70px] lg:py-[80px]">
+      <h1 class="text-display-medium">{{ heading | escape }}</h1>
+      <p class="text-heading-small">{{ subheading | escape }}</p>
+      <ul class="flex flex-col gap-[8px] text-label-small">
+        <li>The premium display your laptop deserves</li>
+        <li>Upgrade your device with touch for note-taking, markup and sketching</li>
+        <li>Ultra-portable - slides easily into your bag or drawer</li>
+        <li>Simple ‘plug and play’ with a single USB-C connection</li>
+      </ul>
+      <button
+        type="button"
+        data-partner-open
+        class="rounded-[5px] flex h-[48px] w-fit min-w-[85px] cursor-pointer items-center justify-center bg-secondary-30 px-[16px] py-[8px] text-label-medium text-neutral-101 hover:bg-secondary-20"
+      >
+        Unlock offer
+      </button>
+    </div>
+
+    <div
+      data-partner-modal
+      hidden
+      class="fixed inset-0 z-30 items-center justify-center bg-neutral-0/30 px-[16px]"
+    >
+      <div class="relative w-full max-w-[563px] rounded-[40px] bg-neutral-101 px-[24px] py-[48px] text-neutral-0">
+        <button
+          type="button"
+          data-partner-close
+          class="absolute right-[24px] top-[24px] cursor-pointer text-heading-small"
+          aria-label="Close"
+        >
+          ×
+        </button>
+        <div class="mx-auto flex w-full max-w-[480px] flex-col items-center gap-[24px]">
+          <div data-partner-success hidden class="flex flex-col gap-[16px] text-center">
+            <div class="text-heading-large">Use code: {{ offer_code | escape }}</div>
+            <p>
+              This promotion code is valid only for the purchase of displays and cannot be combined with any other promotional offers, discounts, or coupons. One code per customer.
+            </p>
+          </div>
+          <form data-partner-form class="flex w-full flex-col gap-[16px]">
+            <div class="text-center text-heading-large">Unlock offer</div>
+            <div class="text-center text-heading-small">Leave your email to save 20%</div>
+            <div class="flex h-[56px] w-full flex-row">
+              <label class="sr-only" for="PartnerEmail-{{ section.id }}">Email address</label>
+              <input
+                id="PartnerEmail-{{ section.id }}"
+                data-partner-email
+                type="email"
+                name="email"
+                required
+                autocomplete="email"
+                placeholder="Email address"
+                class="h-full w-full rounded-md border-[2px] border-neutral-0 bg-neutral-101 px-[16px] text-body-medium text-neutral-0"
+              >
+              <button
+                type="submit"
+                class="ml-[8px] h-full w-fit whitespace-nowrap rounded-[5px] bg-neutral-0 px-[16px] text-label-medium text-neutral-101"
+              >
+                Sign up
+              </button>
+            </div>
+            <p class="text-center text-body-small text-neutral-80">
+              You are signing up to receive product updates and newsletters in accordance with our privacy policy. You can unsubscribe at any time.
+            </p>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+  <script src="{{ 'espresso-partner-collect.js' | asset_url }}" defer="defer"></script>
+{%- endif -%}
+
+{% schema %}
+{
+  "name": "Partner offer",
+  "tag": "section",
+  "class": "section",
+  "settings": [
+    {
+      "type": "select",
+      "id": "partner",
+      "label": "Partner",
+      "options": [
+        { "value": "wework", "label": "WeWork" },
+        { "value": "industrious", "label": "Industrious" },
+        { "value": "amex", "label": "Amex" }
+      ],
+      "default": "wework"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Subheading"
+    }
+  ],
+  "presets": [
+    {
+      "name": "Partner offer"
+    }
+  ]
+}
+{% endschema %}
