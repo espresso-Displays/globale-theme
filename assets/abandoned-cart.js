@@ -5,6 +5,10 @@
   https://emails.espres.so/api/v1/events/cart. Prices are decimal dollars
   (cents / 100), not cents. Network and JSON failures are swallowed so
   add-to-cart is never blocked. subscriber_token is never logged.
+
+  Also listens for espresso:subscriber (espresso Email form identify) and
+  for jQuery cart mutations from the mini-cart / upsell path, which uses
+  $.ajax rather than fetch.
 */
 (function () {
   'use strict';
@@ -220,23 +224,50 @@
     }
   }
 
-  function isCartAdd(input, init, location) {
+  function requestPath(raw, location) {
+    if (!raw) return '';
+    try {
+      var origin = (location && location.origin) || 'https://' + STOREFRONT_HOST;
+      return new URL(raw, origin).pathname.replace(/\/+$/, '');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function requestUrl(input) {
+    if (typeof input === 'string') return input;
+    if (typeof URL !== 'undefined' && input instanceof URL) return String(input);
+    if (input && typeof input.url === 'string') return input.url;
+    return '';
+  }
+
+  function requestMethod(input, init) {
     var method = 'GET';
     if (init && init.method) method = String(init.method);
     else if (input && typeof input === 'object' && input.method) method = String(input.method);
-    if (method.toUpperCase() !== 'POST') return false;
-    var raw = '';
-    if (typeof input === 'string') raw = input;
-    else if (typeof URL !== 'undefined' && input instanceof URL) raw = String(input);
-    else if (input && typeof input.url === 'string') raw = input.url;
-    if (!raw) return false;
-    try {
-      var origin = (location && location.origin) || 'https://' + STOREFRONT_HOST;
-      var path = new URL(raw, origin).pathname.replace(/\/+$/, '');
-      return /\/cart\/add(?:\.js)?$/.test(path);
-    } catch (e) {
-      return false;
-    }
+    return method.toUpperCase();
+  }
+
+  function isCartAdd(input, init, location) {
+    if (requestMethod(input, init) !== 'POST') return false;
+    return /\/cart\/add(?:\.js)?$/.test(requestPath(requestUrl(input), location));
+  }
+
+  function isCartMutation(url, method, location) {
+    if (String(method || 'GET').toUpperCase() !== 'POST') return false;
+    return /\/cart\/(?:add|change|update)(?:\.js)?$/.test(requestPath(url, location));
+  }
+
+  function subscriberEventAllowed(event) {
+    var detail = event && event.detail;
+    if (!detail || detail.store == null || detail.store === '') return true;
+    return String(detail.store).toLowerCase() === 'go';
+  }
+
+  function ajaxSucceeded(xhr) {
+    if (!xhr) return false;
+    var status = Number(xhr.status);
+    return status >= 200 && status < 300;
   }
 
   function sendCartEvent(win, fetchImpl) {
@@ -267,9 +298,18 @@
     } catch (e) {}
   }
 
+  function cartFetch(win) {
+    if (win && typeof win.__espressoAbandonedCartNativeFetch === 'function') {
+      return win.__espressoAbandonedCartNativeFetch;
+    }
+    if (win && typeof win.fetch === 'function') return win.fetch.bind(win);
+    return null;
+  }
+
   function installFetchHook(win) {
     if (!win || typeof win.fetch !== 'function' || win.__espressoAbandonedCartFetch) return;
     var nativeFetch = win.fetch.bind(win);
+    win.__espressoAbandonedCartNativeFetch = nativeFetch;
     win.__espressoAbandonedCartFetch = true;
     win.fetch = function (input, init) {
       var responsePromise = nativeFetch(input, init);
@@ -287,6 +327,44 @@
     };
   }
 
+  function installJqueryHook(win) {
+    if (!win || win.__espressoAbandonedCartJquery) return;
+    var jq = win.jQuery || win.$;
+    if (typeof jq !== 'function') return;
+    var $doc;
+    try {
+      $doc = jq(win.document);
+    } catch (e) {
+      return;
+    }
+    if (!$doc || typeof $doc.ajaxComplete !== 'function') return;
+    win.__espressoAbandonedCartJquery = true;
+    $doc.ajaxComplete(function (event, xhr, settings) {
+      try {
+        if (!settings) return;
+        var method = settings.type || settings.method || 'GET';
+        if (!isCartMutation(settings.url, method, win.location)) return;
+        if (!ajaxSucceeded(xhr)) return;
+        var fetchImpl = cartFetch(win);
+        if (fetchImpl) sendCartEvent(win, fetchImpl);
+      } catch (e) {}
+    });
+  }
+
+  function installSubscriberListener(win) {
+    if (!win || typeof win.addEventListener !== 'function' || win.__espressoAbandonedCartSubscriber) return;
+    win.__espressoAbandonedCartSubscriber = true;
+    win.addEventListener('espresso:subscriber', function (event) {
+      try {
+        if (win.__espressoAbandonedCartSubscriberSent) return;
+        if (!subscriberEventAllowed(event)) return;
+        win.__espressoAbandonedCartSubscriberSent = true;
+        var fetchImpl = cartFetch(win);
+        if (fetchImpl) sendCartEvent(win, fetchImpl);
+      } catch (e) {}
+    });
+  }
+
   function boot(win) {
     if (!win || win.__espressoAbandonedCartBooted) return;
     win.__espressoAbandonedCartBooted = true;
@@ -301,6 +379,12 @@
     } catch (e) {}
     try {
       installFetchHook(win);
+    } catch (e) {}
+    try {
+      installJqueryHook(win);
+    } catch (e) {}
+    try {
+      installSubscriberListener(win);
     } catch (e) {}
   }
 
@@ -320,6 +404,8 @@
     cartEventRequest: cartEventRequest,
     readContext: readContext,
     isCartAdd: isCartAdd,
+    isCartMutation: isCartMutation,
+    subscriberEventAllowed: subscriberEventAllowed,
     sendCartEvent: sendCartEvent,
     boot: boot,
   };
